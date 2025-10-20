@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\UserController;
 
 // Firebase routes (legacy)
 Route::get('/firebase', [FirebaseController::class, 'getData']);
@@ -63,5 +64,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/{id}', [OrderController::class, 'update'])->middleware('admin'); // Update order (admin)
         Route::delete('/{id}', [OrderController::class, 'destroy'])->middleware('admin'); // Delete order (admin)
         Route::put('/{id}/cancel', [OrderController::class, 'cancel']); // Cancel order
+    });
+    
+    // User management (admin only)
+    Route::prefix('users')->middleware('admin')->group(function () {
+        Route::get('/', [UserController::class, 'index']); // List users with filters
+        Route::get('/statistics', [UserController::class, 'statistics']); // User statistics
+        Route::get('/{id}', [UserController::class, 'show']); // View user details
+        Route::put('/{id}', [UserController::class, 'update']); // Update user
+        Route::delete('/{id}', [UserController::class, 'destroy']); // Delete user
+        Route::put('/{id}/toggle-status', [UserController::class, 'toggleStatus']); // Toggle active status
     });
 });

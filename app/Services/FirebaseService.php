@@ -7,6 +7,7 @@ use Kreait\Firebase\Database;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\User;
 
 class FirebaseService
 {
@@ -259,6 +260,93 @@ class FirebaseService
 
         } catch (\Throwable $e) {
             \Log::error('Error en sincronización de categorías', ['error' => $e->getMessage()]);
+            throw $e;
+        }
+    }
+
+    /**
+     * Sincronizar usuario con Firebase
+     */
+    public function syncUser($userId, $userData)
+    {
+        try {
+            $this->database
+                ->getReference('users/' . $userId)
+                ->set($userData);
+
+            \Log::info('Usuario sincronizado con Firebase', ['user_id' => $userId]);
+            return true;
+
+        } catch (\Throwable $e) {
+            \Log::error('Error sincronizando usuario con Firebase', [
+                'user_id' => $userId,
+                'error' => $e->getMessage()
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * Eliminar usuario de Firebase
+     */
+    public function deleteUser($userId)
+    {
+        try {
+            $this->database
+                ->getReference('users/' . $userId)
+                ->remove();
+
+            \Log::info('Usuario eliminado de Firebase', ['user_id' => $userId]);
+            return true;
+
+        } catch (\Throwable $e) {
+            \Log::error('Error eliminando usuario de Firebase', [
+                'user_id' => $userId,
+                'error' => $e->getMessage()
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * Sincronizar todos los usuarios existentes
+     */
+    public function syncAllUsers()
+    {
+        try {
+            $users = User::all();
+            $synced = 0;
+
+            foreach ($users as $user) {
+                $userData = [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'address' => $user->address,
+                    'role' => $user->role,
+                    'is_active' => $user->is_active,
+                    'created_at' => $user->created_at->toISOString(),
+                    'updated_at' => $user->updated_at->toISOString(),
+                ];
+
+                if ($this->syncUser($user->id, $userData)) {
+                    $synced++;
+                }
+            }
+
+            \Log::info('Sincronización de usuarios completada', [
+                'total_users' => $users->count(),
+                'synced_users' => $synced
+            ]);
+
+            return [
+                'total' => $users->count(),
+                'synced' => $synced
+            ];
+
+        } catch (\Throwable $e) {
+            \Log::error('Error en sincronización de usuarios', ['error' => $e->getMessage()]);
             throw $e;
         }
     }
